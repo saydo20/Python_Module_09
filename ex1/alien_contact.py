@@ -27,7 +27,7 @@ class AlienContact(BaseModel):
     is_verified: bool = Field(default=False)
 
     @model_validator(mode="after")
-    def data_validator(self):
+    def data_validator(self) -> 'AlienContact':
         if not self.contact_id.startswith("AC"):
             raise ValueError(
                 "Contact ID must start with 'AC' (Alien Contact)")
@@ -73,26 +73,29 @@ def main() -> None:
         print()
         print("=" * 40)
 
-        try:
-            invalid_contact = AlienContact(
-                contact_id="AC_2024_001",
-                timestamp=datetime.now(),
-                location="Area 51, Nevada",
-                contact_type=ContactType.telepathic,
-                signal_strength=8.5,
-                duration_minutes=45,
-                witness_count=2,
-                message_received=(
-                    "Greetings from "
-                    "Zeta Reticuli"
-                ),
-            )
-            print(invalid_contact)
-        except ValidationError as Error:
-            print("Expected validation error:")
-            print(Error.errors()[0]['msg'])
+        invalid_contact = AlienContact(
+            contact_id="AC_2024_001",
+            timestamp=datetime.now(),
+            location="Area 51, Nevada",
+            contact_type=ContactType.telepathic,
+            signal_strength=8.5,
+            duration_minutes=45,
+            witness_count=2,
+            message_received=(
+                "Greetings from "
+                "Zeta Reticuli"
+            ),
+        )
+        print(invalid_contact)
+    except ValidationError as Error:
+        print("Expected validation error:")
+        print(Error.errors()[0]['msg'])
     except Exception as error:
-        print(error)
+        print(error.__class__.__name__)
 
 
-main()
+if __name__ == "__main__":
+    try:
+        main()
+    except Exception as e:
+        print(e)

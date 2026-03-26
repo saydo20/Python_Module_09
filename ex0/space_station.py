@@ -37,23 +37,25 @@ def main() -> None:
         print()
         print("=" * 40)
 
-        try:
-            invalid_station = SpaceStation(
-                station_id="ISS002",
-                name="Invalid Station",
-                crew_size=50,
-                power_level=85.5,
-                oxygen_level=92.3,
-                last_maintenance=datetime.now(),
-                notes="Operational"
-            )
-            print(invalid_station)
-        except ValidationError as e:
-            print("Expected validation error:")
-            print(e.errors()[0]['msg'])
+        invalid_station = SpaceStation(
+            station_id="ISS002",
+            name="Invalid Station",
+            crew_size=50,
+            power_level=85.5,
+            oxygen_level=92.3,
+            last_maintenance=datetime.now(),
+            notes="Operational"
+        )
+        print(invalid_station)
+    except ValidationError as e:
+        print("Expected validation error:")
+        print(e.errors()[0]['msg'])
     except Exception as e:
         print(e.__class__.__name__)
 
 
 if __name__ == "__main__":
-    main()
+    try:
+        main()
+    except Exception as e:
+        print(e)

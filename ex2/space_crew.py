@@ -1,5 +1,5 @@
 try:
-    from pydantic import BaseModel, model_validator, Field
+    from pydantic import BaseModel, model_validator, Field, ValidationError
     from datetime import datetime
     from enum import Enum
 except ModuleNotFoundError:
@@ -36,54 +36,102 @@ class SpaceMission(BaseModel):
     budget_millions: float = Field(ge=1.0, le=10000.0)
 
     @model_validator(mode="after")
-    def validator(self):
+    def validator(self) -> 'SpaceMission':
         if not self.mission_id.startswith("M"):
-            raise ValueError("the mession ID must start with 'M'")
+            raise ValueError("the mission ID must start with 'M'")
         if not [member.rank for member in self.crew
                 if member.rank.value == "commander"
                 or member.rank.value == "captain"]:
             raise ValueError("Must have at least one Commander or Captain")
+        if self.duration_days > 365:
+            experienced = [e for e in self.crew if e.years_experience >= 5]
+            if len(self.crew) * 0.5 > len(experienced):
+                raise ValueError("Long missions need 50% experienced crew")
+        if not all(i.is_active for i in self.crew):
+            raise ValueError("All crew members must be active")
         return self
 
 
 def main() -> None:
-    crew = [
-        CrewMember(member_id="000_1",
-                   name="Sarah Connor",
-                   rank=Rank.commander.value,
-                   age=30, specialization="Mission Command",
-                   years_experience=7),
-        CrewMember(member_id="000_2",
-                   name="John Smit",
-                   rank=Rank.lieutenant.value,
-                   age=35, specialization="Navigation",
-                   years_experience=12),
-        CrewMember(member_id="000_3",
-                   name="Alice Johnson",
-                   rank=Rank.officer.value,
-                   age=42, specialization="Engineering",
-                   years_experience=17)
-    ]
-    mission = SpaceMission(
-        mission_id="M2024_MARS",
-        mission_name="Mars Colony Establishment",
-        destination="Mars",
-        launch_date=datetime.now(),
-        duration_days=900,
-        crew=crew,
-        budget_millions=2500.0
-    )
-    print("Valid mission created:")
-    print(f"Mission: {mission.mission_name}")
-    print(f"ID: {mission.mission_id}")
-    print(f"Destination: {mission.destination}")
-    print(f"Duration: {mission.duration_days} days")
-    print(f"Budget: ${mission.budget_millions}M")
-    print(f"Crew size: {len(mission.crew)}")
-    print("Crew members:")
-    for member in mission.crew:
-        print(f"- {member.name} ({member.rank.value}) "
-              f"- {member.specialization}")
+    try:
+
+        print("Space Mission Crew Validation")
+        print("=" * 40)
+        crew = [
+            CrewMember(member_id="000_1",
+                       name="Sarah Connor",
+                       rank=Rank.commander.value,
+                       age=30, specialization="Mission Command",
+                       years_experience=7),
+            CrewMember(member_id="000_2",
+                       name="John Smit",
+                       rank=Rank.lieutenant.value,
+                       age=35, specialization="Navigation",
+                       years_experience=2),
+            CrewMember(member_id="000_3",
+                       name="Alice Johnson",
+                       rank=Rank.officer.value,
+                       age=42, specialization="Engineering",
+                       years_experience=17)
+        ]
+        mission = SpaceMission(
+            mission_id="M2024_MARS",
+            mission_name="Mars Colony Establishment",
+            destination="Mars",
+            launch_date=datetime.now(),
+            duration_days=900,
+            crew=crew,
+            budget_millions=2500.0
+        )
+        print("Valid mission created:")
+        print(f"Mission: {mission.mission_name}")
+        print(f"ID: {mission.mission_id}")
+        print(f"Destination: {mission.destination}")
+        print(f"Duration: {mission.duration_days} days")
+        print(f"Budget: ${mission.budget_millions}M")
+        print(f"Crew size: {len(mission.crew)}")
+        print("Crew members:")
+        for member in mission.crew:
+            print(f"- {member.name} ({member.rank.value}) "
+                  f"- {member.specialization}")
+
+        print()
+        print("=" * 40)
+        crew = [
+            CrewMember(member_id="000_1",
+                       name="Sarah Connor",
+                       rank=Rank.cadet.value,
+                       age=30, specialization="Mission Command",
+                       years_experience=7),
+            CrewMember(member_id="000_2",
+                       name="John Smit",
+                       rank=Rank.lieutenant.value,
+                       age=35, specialization="Navigation",
+                       years_experience=2),
+            CrewMember(member_id="000_3",
+                       name="Alice Johnson",
+                       rank=Rank.officer.value,
+                       age=42, specialization="Engineering",
+                       years_experience=17)
+        ]
+        mission = SpaceMission(
+            mission_id="M2024_MARS",
+            mission_name="Mars Colony Establishment",
+            destination="Mars",
+            launch_date=datetime.now(),
+            duration_days=900,
+            crew=crew,
+            budget_millions=2500.0
+        )
+    except ValidationError as error:
+        print("Expected validation error:")
+        print(error.errors()[0]['msg'])
+    except Exception as error:
+        print(error.__class__.__name__)
 
 
-main()
+if __name__ == "__main__":
+    try:
+        main()
+    except Exception as e:
+        print(e)
